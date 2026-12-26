@@ -1,0 +1,39 @@
+---
+// Real 3-hour window from the AMPR dataset. One stretchable SVG per lane, with
+// labels in HTML so they stay legible at phone width.
+import trace from '../data/trace.json';
+
+interface Props {
+  lanes: { agg: string; fridge: string; wash: string; micro: string };
+}
+const { lanes } = Astro.props;
+
+const W = 1000;
+const H = 60;
+const keys = ['agg', 'fridge', 'wash', 'micro'] as const;
+
+const rows = keys.map((k) => {
+  const values = trace[k] as number[];
+  const max = Math.max(...values);
+  const step = W / (values.length - 1);
+  const d = values
+    .map((v, j) => `${j === 0 ? 'M' : 'L'}${(j * step).toFixed(1)} ${(H - 2 - (v / max) * (H - 6)).toFixed(1)}`)
+    .join(' ');
+  return { key: k, label: lanes[k], max: Math.round(max), d };
+});
+const hours = ['05:00', '06:00', '07:00', '08:00'];
+---
+<div class="trace">
+  {rows.map((r) => (
+    <div class={`trace-lane trace-${r.key}`}>
+      <p class="trace-label">{r.label} <span>{r.max} W</span></p>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${r.label}: ${r.max} W`}>
+        {[1, 2].map((i) => <line x1={(i * W) / 3} x2={(i * W) / 3} y1="0" y2={H} class="trace-hour" />)}
+        <path d={r.d} class="trace-ink" pathLength="1" />
+      </svg>
+    </div>
+  ))}
+  <div class="trace-axis" aria-hidden="true">
+    {hours.map((h) => <span>{h}</span>)}
+  </div>
+</div>

@@ -1,0 +1,239 @@
+---
+// The hero: a live ASCII spectrum waterfall. Each carrier is a career signal;
+// labels are real links layered over the canvas.
+interface Carrier {
+  id: string;
+  label: string;
+  start: string;
+  state: string;
+  f: number;
+  p: number;
+  w: number;
+}
+interface Props {
+  carriers: Carrier[];
+  markerWord: string;
+  listLabel: string;
+  stateLabel: Record<string, string>;
+}
+const { carriers, markerWord, listLabel, stateLabel } = Astro.props;
+---
+<div class="wf" data-carriers={JSON.stringify(carriers.map(({ f, p, w }) => ({ f, p, w })))}>
+  <canvas class="wf-canvas" aria-hidden="true"></canvas>
+  <nav class="wf-labels" aria-label={listLabel}>
+    <ol>
+      {carriers.map((c, i) => (
+        <li style={`--f:${c.f}`}>
+          <a href={`#${c.id}`} class={`wf-label wf-${c.state}`} data-i={i}>
+            <span class="wf-mkr">{markerWord} {i + 1}<span class="wf-db" aria-hidden="true"></span></span>
+            <span class="wf-name">{c.label}</span>
+            <span class="visually-hidden"> ({stateLabel[c.state]})</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+  <div class="wf-axis" aria-hidden="true">
+    {carriers.map((c) => <span style={`--f:${c.f}`}>{c.start}</span>)}
+  </div>
+</div>
+
+<script>
+  type C = { f: number; p: number; w: number };
+  const root = document.querySelector<HTMLElement>('.wf')!;
+  const canvas = root.querySelector<HTMLCanvasElement>('.wf-canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const carriers: C[] = JSON.parse(root.dataset.carriers || '[]');
+  const labels = [...root.querySelectorAll<HTMLElement>('.wf-label')];
+  const dbs = labels.map((l) => l.querySelector<HTMLElement>('.wf-db')!);
+  // under 760px the labels stack as a list, away from their peaks
+  const stacked = window.matchMedia('(max-width: 760px)');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // density ramp, low to high power
+  const RAMP = ' .·:-=+*#%@';
+  const BUCKETS = [
+    { max: 0.22, color: 'rgba(42, 209, 201, 0.45)' },
+    { max: 0.55, color: '#2ad1c9' },
+    { max: 0.82, color: '#f2e85c' },
+    { max: 1.01, color: '#ff5a36' },
+  ];
+
+  let W = 0, H = 0, cw = 11, ch = 16, cols = 0, rows = 0;
+  let grid: Float32Array[] = [];
+  let mx = -1, my = -1, t = 0;
+  let running = false, raf = 0, last = 0;
+
+  // on phones .wf is display: contents, so measure the hero that holds it
+  const host = root.closest('section') ?? root;
+
+  function resize() {
+    const r = host.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cw = W < 700 ? 9 : 11;
+    ch = W < 700 ? 14 : 16;
+    const newCols = Math.ceil(W / cw), newRows = Math.ceil(H / ch);
+    if (newCols !== cols) grid = [];
+    const reset = grid.length === 0;
+    cols = newCols; rows = newRows;
+    while (grid.length < rows) grid.push(new Float32Array(cols));
+    grid.length = rows;
+    ctx.font = `${W < 700 ? 11 : 13}px "JetBrains Mono Variable", ui-monospace, monospace`;
+    ctx.textBaseline = 'top';
+    if (reset && carriers.length) for (let i = 0; i < rows; i++) nextLine();
+  }
+
+  function nextLine() {
+    const line = new Float32Array(cols);
+    for (let i = 0; i < cols; i++) {
+      const fx = i / cols;
+      // noise floor with a slow drifting ripple, so the whole screen is signal
+      let v = Math.random() * 0.2 + 0.1 * (0.5 + 0.5 * Math.sin(fx * 31 + t * 0.045) * Math.sin(fx * 7 - t * 0.02));
+      for (const c of carriers) {
+        const d = (fx - c.f) / (c.w * 1.7);
+        const shoulder = (fx - c.f) / (c.w * 5);
+        v += c.p * (Math.exp(-d * d) + 0.22 * Math.exp(-shoulder * shoulder)) * (0.7 + 0.3 * Math.sin(t * 0.06 + c.f * 23));
+      }
+      if (mx >= 0) {
+        // a locked marker pulls the cursor's rise onto the carrier's peak
+        const bx = locked >= 0 ? carriers[locked].f * W : mx;
+        const dx = (i * cw - bx) / 110;
+        const dy = my / Math.max(H, 1);
+        v += 0.32 * Math.exp(-dx * dx) * (1 - dy * 0.5);
+      }
+      line[i] = Math.min(1, v);
+    }
+    t++;
+    grid.pop();
+    grid.unshift(line);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let r = 0; r < rows; r++) {
+      const row = grid[r];
+      if (!row) continue;
+      const age = 1 - (r / rows) * 0.55;
+      const y = r * ch;
+      ctx.globalAlpha = age;
+      for (const b of BUCKETS) {
+        ctx.fillStyle = b.color;
+        const lo = b === BUCKETS[0] ? 0.04 : BUCKETS[BUCKETS.indexOf(b) - 1].max;
+        for (let i = 0; i < cols; i++) {
+          const v = row[i] * age;
+          if (v < lo || v >= b.max) continue;
+          ctx.fillText(RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))], i * cw, y);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // the cursor is a marker: the nearest carrier reads the level under it, and inside LOCK it snaps to the peak
+  const LOCK = 7;
+  let near = -1, locked = -1;
+
+  function marker() {
+    let bestD = 90;
+    near = -1;
+    carriers.forEach((c, i) => {
+      const d = Math.abs(c.f * W - mx);
+      if (mx >= 0 && d < bestD) { near = i; bestD = d; }
+    });
+    locked = near >= 0 && bestD < LOCK ? near : -1;
+    labels.forEach((l, i) => {
+      l.classList.toggle('is-near', i === near);
+      l.classList.toggle('is-locked', i === locked);
+      dbs[i].textContent = i === locked ? '▼ PEAK' : i === near ? level(i) : '';
+    });
+    if (!reduce && !stacked.matches) kick();
+  }
+
+  // delta level from the carrier's peak, read off the same gaussian that draws it
+  function level(i: number) {
+    const c = carriers[i];
+    const d = (mx / W - c.f) / (c.w * 1.7);
+    const db = Math.max(-99.9, -10 * Math.LOG10E * d * d);
+    return `Δ ${db.toFixed(1).replace('-', '−').padStart(5, '\u2007')} dB`;
+  }
+
+  // labels within reach lean toward the cursor and rise with proximity, on damped springs
+  const springs = labels.map(() => ({ x: 0, y: 0, vx: 0, vy: 0 }));
+  let sraf = 0, sprev = 0;
+
+  function tick(now: number) {
+    const dt = Math.min(0.032, (now - sprev) / 1000);
+    sprev = now;
+    let moving = false;
+    springs.forEach((s, i) => {
+      const dx = mx - carriers[i].f * W;
+      const p = mx < 0 ? 0 : Math.exp(-((dx / 150) ** 2));
+      const tx = Math.max(-14, Math.min(14, dx * 0.16)) * p;
+      const ty = -11 * p - (i === locked ? 4 : 0);
+      // a locked marker gets a looser spring, so it lands with a small overshoot
+      const k = i === locked ? 260 : 140, damp = 2 * Math.sqrt(k) * (i === locked ? 0.45 : 0.8);
+      s.vx += (k * (tx - s.x) - damp * s.vx) * dt;
+      s.vy += (k * (ty - s.y) - damp * s.vy) * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (Math.abs(tx - s.x) > 0.05 || Math.abs(ty - s.y) > 0.05 || Math.abs(s.vx) + Math.abs(s.vy) > 0.05) moving = true;
+      labels[i].style.translate = `${s.x.toFixed(2)}px ${s.y.toFixed(2)}px`;
+    });
+    sraf = moving ? requestAnimationFrame(tick) : 0;
+  }
+  function kick() {
+    if (sraf) return;
+    sprev = performance.now();
+    sraf = requestAnimationFrame(tick);
+  }
+
+  function loop(now: number) {
+    raf = requestAnimationFrame(loop);
+    if (now - last < 1000 / 26) return;
+    last = now;
+    nextLine();
+    draw();
+  }
+
+  function start() {
+    if (running || reduce) return;
+    running = true;
+    raf = requestAnimationFrame(loop);
+  }
+  function stop() {
+    running = false;
+    cancelAnimationFrame(raf);
+  }
+
+  // the first resize fills every row, so the first paint is already a full waterfall
+  resize();
+  draw();
+
+  host.addEventListener('pointermove', (e) => {
+    const r = host.getBoundingClientRect();
+    mx = e.clientX - r.left;
+    my = e.clientY - r.top;
+    marker();
+  });
+  host.addEventListener('pointerleave', () => { mx = -1; marker(); });
+  stacked.addEventListener('change', () => labels.forEach((l) => (l.style.translate = '')));
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      resize();
+      if (!running) draw();
+    }, 120);
+  });
+
+  new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(host);
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  document.fonts?.ready.then(() => { resize(); draw(); });
+</script>

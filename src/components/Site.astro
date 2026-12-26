@@ -1,0 +1,245 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import Waterfall from './Waterfall.astro';
+import Spectrum from './Spectrum.astro';
+import Trace from './Trace.astro';
+import AmprArt from './AmprArt.astro';
+import SectionArt from './SectionArt.astro';
+import { content, links, type Lang } from '../data/content';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = content[lang];
+const s = t.songs;
+const order = ['presales', 'wireless', 'ampr', 'dataset', 'hardware', 'teaching'] as const;
+const carrierIndex = (id: string) => t.carriers.findIndex((c) => c.id === id);
+const shape = t.carriers.map(({ f, p, w }) => ({ f, p, w }));
+const mail = `mailto:${links.email}`;
+const locale = lang === 'es' ? 'es-AR' : 'en-US';
+---
+<!doctype html>
+<html lang={t.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta name="theme-color" content="#06080a" />
+    <link rel="alternate" hreflang="es" href="/" />
+    <link rel="alternate" hreflang="en" href="/en/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>(function(){var d=document.documentElement;if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('motion');})();</script>
+  </head>
+  <body>
+    <a class="skip" href="#signals">{lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
+
+    <header class="bar">
+      <a class="bar-name" href={lang === 'es' ? '/' : '/en/'}>B. Roccella Elizalde</a>
+      <nav class="bar-nav" aria-label={lang === 'es' ? 'Secciones' : 'Sections'}>
+        <a href="#signals">{t.nav.set}</a>
+        <a href="#stack">{t.nav.rider}</a>
+        <a href="#offband">{t.nav.encore}</a>
+        <a href="#contact">{t.nav.contact}</a>
+        <a class="lang-key" href={t.nav.otherHref} hreflang={lang === 'es' ? 'en' : 'es'} aria-label={t.nav.otherLabel}>{t.nav.other}</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <Waterfall carriers={t.carriers} markerWord={t.markerWord} listLabel={t.signalsLabel} stateLabel={t.stateLabel} />
+        <div class="hero-id">
+          <h1>{t.name} <span>{t.surname}</span></h1>
+          <p>{t.intro}</p>
+        </div>
+        <pre class="hero-readout" aria-hidden="true">{t.readout.join('\n')}</pre>
+        <ul class="keys hero-keys" aria-label={lang === 'es' ? 'Contacto y perfiles' : 'Contact and profiles'}>
+          <li><a class="key" href={links.linkedin} rel="me noopener" target="_blank">{t.keys.linkedin}</a></li>
+          <li><a class="key" href={links.github} rel="me noopener" target="_blank">{t.keys.github}</a></li>
+          <li><a class="key" href={links.cv[lang]} download>{t.keys.cv}</a></li>
+          <li><a class="key" href={mail}>{t.keys.mail}</a></li>
+        </ul>
+      </section>
+
+      <div id="signals" class="signals">
+        {order.map((id) => {
+          const song = s[id];
+          const ci = carrierIndex(id);
+          const c = t.carriers[ci];
+          return (
+            <article id={id} class={`readout readout-${id}`} data-wake>
+              <Spectrum carriers={shape} active={ci} />
+              <i class="drop" style={`--f:${c.f}`} aria-hidden="true"></i>
+              <header class="readout-head">
+                <h2>{song.title}</h2>
+                <p class="readout-meta">
+                  <span class="mkr">{t.markerWord} {ci + 1}</span>
+                  <span>{song.role}</span>
+                  <span>{song.when} · {song.where}</span>
+                  <span class={`state state-${c.state}`}>{t.stateLabel[c.state as 'live' | 'done' | 'next']}</span>
+                </p>
+              </header>
+              <div class="readout-body">
+                {song.body.map((p) => <p>{p}</p>)}
+                <p class="note">{song.margin}</p>
+              </div>
+
+              {id === 'ampr' && (
+                <div class="ampr-extra">
+                  <table class="data-table">
+                    <caption>{s.ampr.resultsTitle}</caption>
+                    <thead><tr><th scope="col">{s.ampr.resultsCol[0]}</th><th scope="col">{s.ampr.resultsCol[1]}</th></tr></thead>
+                    <tbody>
+                      {s.ampr.results.map(([k, v]) => (
+                        <tr>
+                          <th scope="row">{k}</th>
+                          <td><span data-count={v.replace(',', '.')} data-decimals="3" data-locale={locale}>{v}</span><i class="bar-fill" style={`--v:${v.replace(',', '.')}`} aria-hidden="true"></i></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot><tr><td colspan="2">{s.ampr.resultsFoot}</td></tr></tfoot>
+                  </table>
+                  <div class="captures">
+                    <AmprArt panelLabel={s.ampr.photoPanel} piLabel={s.ampr.photoPi} />
+                  </div>
+                  <p class="readout-link"><a href="https://github.com/bauRoccella/ampr-front" target="_blank" rel="noopener">{s.ampr.repo} · github.com/bauRoccella/ampr-front</a></p>
+                </div>
+              )}
+
+              {id === 'dataset' && (
+                <div class="dataset-extra">
+                  <p class="instrument" aria-label={s.dataset.stats.map(([v, k]) => `${v} ${k}`).join(', ')}>
+                    <span>RATE 10 Hz</span>
+                    <span>N <span data-count={s.dataset.stats[0][0].replace(/[^\d]/g, '')} data-decimals="0" data-locale={locale}>{s.dataset.stats[0][0]}</span></span>
+                    <span>CH {s.dataset.stats[2][0]}</span>
+                  </p>
+                  <figure class="trace-fig">
+                    <figcaption><strong>{s.dataset.traceTitle}.</strong> {s.dataset.traceCaption}</figcaption>
+                    <Trace lanes={s.dataset.lanes} />
+                  </figure>
+                </div>
+              )}
+            </article>
+          );
+        })}
+
+        <section id="other" class="readout readout-small" data-wake aria-labelledby="other-title">
+          <header class="readout-head"><h2 id="other-title">{t.bsides.title}</h2></header>
+          <div class="small-grid">
+            <div>
+              <ul class="rows">
+                {t.bsides.items.map((b) => <li><strong>{b.name}</strong><span>{b.text}</span></li>)}
+              </ul>
+              <p class="readout-link"><a href={links.github} target="_blank" rel="noopener">github.com/bauRoccella</a></p>
+            </div>
+            <SectionArt kind="other" label={t.artLabels.other} />
+          </div>
+        </section>
+
+        <section id="stack" class="readout readout-small" data-wake aria-labelledby="stack-title">
+          <header class="readout-head"><h2 id="stack-title">{t.rider.title}</h2></header>
+          <div class="small-grid">
+            <div>
+              <dl class="rows">
+                {t.rider.groups.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+              <h3>{t.rider.eduTitle}</h3>
+              <dl class="rows rows-edu">
+                {t.rider.edu.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+            </div>
+            <SectionArt kind="stack" label={t.artLabels.stack} />
+          </div>
+        </section>
+
+        <section id="offband" class="readout readout-small readout-offband" data-wake aria-labelledby="offband-title">
+          <header class="readout-head"><h2 id="offband-title">{t.encore.title}</h2></header>
+          <div class="small-grid">
+            <div>
+          <ul class="rows">
+            {t.encore.items.map(([k, v, linked]) => {
+              // the linked word (gym line) points to the Hevy profile
+              const at = linked ? v.lastIndexOf(linked) : -1;
+              return (
+                <li>
+                  <strong>{k}</strong>
+                  {at < 0 ? <span>{v}</span> : (
+                    <span>{v.slice(0, at)}<a href={links.hevy} target="_blank" rel="noopener">{linked}</a>{v.slice(at + linked!.length)}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p class="note">{t.encore.margin}</p>
+            </div>
+            <SectionArt kind="offband" label={t.artLabels.offband} />
+          </div>
+        </section>
+      </div>
+
+      <section id="contact" class="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">{t.contact.title}</h2>
+        <p>{t.contact.text}</p>
+        <a class="contact-mail" href={mail}>{links.email}</a>
+        <ul class="keys">
+          <li><a class="key" href={links.linkedin} rel="me noopener" target="_blank">{t.keys.linkedin}</a></li>
+          <li><a class="key" href={links.github} rel="me noopener" target="_blank">{t.keys.github}</a></li>
+          <li><a class="key" href={links.cv[lang]} download>{t.contact.cv}</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>© 2026 Bautista Roccella Elizalde</span>
+      <span>{t.footer}</span>
+    </footer>
+
+    <script>
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // damped-spring count-up for real figures
+      function spring(el: HTMLElement) {
+        const target = parseFloat(el.dataset.count || '0');
+        const decimals = parseInt(el.dataset.decimals || '0', 10);
+        const fmt = new Intl.NumberFormat(el.dataset.locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        const suffix = el.dataset.suffix || '';
+        let x = 0, v = 0, prev = performance.now();
+        const k = 90, d = 2 * Math.sqrt(k) * 0.82;
+        const step = (now: number) => {
+          const dt = Math.min(0.032, (now - prev) / 1000);
+          prev = now;
+          v += (k * (target - x) - d * v) * dt;
+          x += v * dt;
+          el.textContent = fmt.format(Math.max(0, x)) + suffix;
+          if (Math.abs(target - x) > target * 0.0005 || Math.abs(v) > target * 0.001) requestAnimationFrame(step);
+          else el.textContent = fmt.format(target) + suffix;
+        };
+        requestAnimationFrame(step);
+      }
+
+      const sections = document.querySelectorAll<HTMLElement>('[data-wake]');
+      if (reduce || !('IntersectionObserver' in window)) {
+        sections.forEach((el) => el.classList.add('awake'));
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              const el = e.target as HTMLElement;
+              el.classList.add('awake');
+              el.querySelectorAll<HTMLElement>('[data-count]').forEach(spring);
+              io.unobserve(el);
+            }
+          },
+          { threshold: 0.15 },
+        );
+        sections.forEach((el) => io.observe(el));
+      }
+    </script>
+  </body>
+</html>

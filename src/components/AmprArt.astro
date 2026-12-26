@@ -1,0 +1,61 @@
+---
+// ASCII drawings for the AMPR section, generated once by a script so every
+// line has the same width. The meter shows real readings from trace.json.
+import trace from '../data/trace.json';
+
+interface Props {
+  panelLabel: string;
+  piLabel: string;
+}
+const { panelLabel, piLabel } = Astro.props;
+const readings = (trace.agg as number[]).filter((_, i) => i % 6 === 0).map((v) => Math.round(v));
+---
+<figure class="art">
+  <pre class="art-pre" role="img" aria-label={panelLabel} data-readings={JSON.stringify(readings)}><span class="a-f">┌─────────────────────────────┐</span>
+<span class="a-f">│ ◦                         ◦ │</span>
+<span class="a-f">│</span>  <span class="a-c">┌──┬──┬──┬──┬──┬──┬──┬──┐</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">│▐▌│▐▌│▐▌│▐▌│▐▌│▐▌│▐▌│▐▌│</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">└──┴──┴──┴──┴──┴──┴──┴──┘</span>  <span class="a-f">│</span>
+<span class="a-f">│ ═══════════════════════════ │</span>
+<span class="a-f">│</span>  <span class="a-c">┌──┬──┐</span>  <span class="a-w">┌──────────────┐</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span><span class="a-d">▀▀</span><span class="a-c">│</span>  <span class="a-w">│</span> <span class="a-d">PWR</span>        <span class="a-h a-led">●</span> <span class="a-w">│</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">│▐▌│▐▌│</span>  <span class="a-w">│</span> <span class="a-d">LINK</span>       <span class="a-c a-act">●</span> <span class="a-w">│</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span><span class="a-d">▄▄</span><span class="a-c">│</span>  <span class="a-w">│</span>  <span class="a-w a-meter">  431</span> <span class="a-w">W</span>     <span class="a-w">│</span>  <span class="a-f">│</span>
+<span class="a-f">│</span>  <span class="a-c">└──┴──┘</span>  <span class="a-w">└──────────────┘</span>  <span class="a-f">│</span>
+<span class="a-f">│ ◦                         ◦ │</span>
+<span class="a-f">└─────────────────────────────┘</span></pre>
+  <figcaption>{panelLabel}</figcaption>
+</figure>
+<figure class="art">
+  <pre class="art-pre" role="img" aria-label={piLabel}><span class="a-c">┌────────────────────────┐</span><span class="a-f">   </span>
+<span class="a-c">│</span><span class="a-w">▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪</span>    <span class="a-c">│</span><span class="a-f">   </span>
+<span class="a-c">│</span><span class="a-w">▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪</span>    <span class="a-c">├</span><span class="a-d">═══</span>
+<span class="a-c">│</span>                        <span class="a-c">│</span><span class="a-d">USB</span>
+<span class="a-c">│</span>  <span class="a-c">┌────────┐</span>  <span class="a-d">┌────┐</span>    <span class="a-c">├</span><span class="a-d">═══</span>
+<span class="a-c">│</span>  <span class="a-c">│</span><span class="a-d">░░░░░░░░</span><span class="a-c">│</span>  <span class="a-d">│RAM │</span>    <span class="a-c">│</span><span class="a-f">   </span>
+<span class="a-c">│</span>  <span class="a-c">│</span><span class="a-d">░</span><span class="a-w"> SoC  </span><span class="a-d">░</span><span class="a-c">│</span>  <span class="a-d">└────┘</span>    <span class="a-c">├</span><span class="a-d">═══</span>
+<span class="a-c">│</span>  <span class="a-c">│</span><span class="a-d">░░░░░░░░</span><span class="a-c">│</span>            <span class="a-c">│</span><span class="a-d">USB</span>
+<span class="a-c">│</span>  <span class="a-c">└────────┘</span>            <span class="a-c">├</span><span class="a-d">═══</span>
+<span class="a-c">│</span>                        <span class="a-c">│</span><span class="a-f">   </span>
+<span class="a-c">│</span>  <span class="a-h a-led">●</span> <span class="a-d">PWR</span>  <span class="a-c a-act">●</span> <span class="a-d">ACT</span>          <span class="a-c">├</span><span class="a-d">═══</span>
+<span class="a-c">│</span>                        <span class="a-c">│</span><span class="a-d">ETH</span>
+<span class="a-c">└─┬──┬────┬──┬────┬──┬───┘</span><span class="a-f">   </span>
+<span class="a-f">  </span><span class="a-d">USB-C</span><span class="a-f">  </span><span class="a-d">HDMI</span><span class="a-f">  </span><span class="a-d">HDMI</span><span class="a-f">          </span></pre>
+  <figcaption>{piLabel}</figcaption>
+</figure>
+
+<script>
+  const pre = document.querySelector<HTMLElement>('.art-pre[data-readings]');
+  const meter = pre?.querySelector<HTMLElement>('.a-meter');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (pre && meter && !reduce) {
+    const readings: number[] = JSON.parse(pre.dataset.readings || '[]');
+    let i = 0;
+    setInterval(() => {
+      i = (i + 1) % readings.length;
+      meter.textContent = String(readings[i]).padStart(5, ' ');
+    }, 1000);
+  }
+</script>

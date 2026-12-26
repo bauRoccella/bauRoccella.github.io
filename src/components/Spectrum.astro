@@ -1,0 +1,34 @@
+---
+// One frozen sweep of the hero spectrum, with this section's carrier marked.
+interface Props {
+  carriers: { f: number; p: number; w: number }[];
+  active: number;
+}
+const { carriers, active } = Astro.props;
+const W = 1000;
+const H = 64;
+const N = 400;
+const level = (fx: number, only?: number) =>
+  carriers.reduce((v, c, i) => {
+    if (only !== undefined && i !== only) return v;
+    const d = (fx - c.f) / c.w;
+    return v + c.p * Math.exp(-d * d);
+  }, 0);
+const path = (only?: number) => {
+  // the active carrier is drawn only across its own peak, not the whole sweep
+  const span = only === undefined ? [0, 1] : [carriers[only].f - carriers[only].w * 3, carriers[only].f + carriers[only].w * 3];
+  return Array.from({ length: N + 1 }, (_, j) => {
+    const fx = span[0] + ((span[1] - span[0]) * j) / N;
+    const y = H - 4 - Math.min(1, level(fx, only) + (only === undefined ? 0.06 : 0)) * (H - 12);
+    return `${j === 0 ? 'M' : 'L'}${(fx * W).toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+};
+const a = carriers[active];
+const peakY = H - 4 - Math.min(1, level(a.f)) * (H - 12);
+---
+<svg class="spectrum" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+  {Array.from({ length: 9 }, (_, i) => <line x1={(i + 1) * 100} x2={(i + 1) * 100} y1="0" y2={H} class="spectrum-grid" />)}
+  <path d={path()} class="spectrum-all" />
+  <path d={path(active)} class="spectrum-active" pathLength="1" />
+  <path d={`M${a.f * W - 7} ${peakY - 13} L${a.f * W + 7} ${peakY - 13} L${a.f * W} ${peakY - 3} Z`} class="spectrum-mkr" />
+</svg>
